@@ -3,7 +3,8 @@
  *
  * Lists all help articles grouped by topic. Includes a live-debounced search
  * input (150ms via @mantine/hooks useDebouncedValue per D-08) that filters
- * articles by title + keywords + summary (body is NOT searched per D-08).
+ * articles by title + keywords + summary + topic + body. Each search word is
+ * matched on its own, so words can appear in any order.
  *
  * Search behavior:
  *   - Empty query: render all articles via HelpList (topic-grouped).
@@ -36,11 +37,13 @@ export function HelpPage(): React.JSX.Element {
 
   const filtered = useMemo(() => {
     if (debouncedQuery.trim() === '') return allArticles
-    const needle = debouncedQuery.toLowerCase().trim()
+    const words = debouncedQuery.toLowerCase().trim().split(/\s+/)
     return allArticles.filter((a) => {
-      // D-08: match over title + keywords joined + summary; body is NOT searched.
-      const haystack = `${a.title} ${a.keywords.join(' ')} ${a.summary}`.toLowerCase()
-      return haystack.includes(needle)
+      // Match over title + keywords joined + summary + topic + body; every
+      // search word must appear somewhere, in any order.
+      const haystack =
+        `${a.title} ${a.keywords.join(' ')} ${a.summary} ${a.topic} ${a.body}`.toLowerCase()
+      return words.every((word) => haystack.includes(word))
     })
   }, [allArticles, debouncedQuery])
 
